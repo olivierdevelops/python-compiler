@@ -8,10 +8,13 @@ import (
 	"path/filepath"
 	"strings"
 
+	"os"
+
 	"pythoncompiler/domain"
 	"pythoncompiler/infra/capyengine"
 	"pythoncompiler/infra/ccompiler"
 	"pythoncompiler/infra/filesource"
+	"pythoncompiler/infra/runner"
 	"pythoncompiler/io/cli"
 	orchfeatures "pythoncompiler/orchestrator/features"
 	orchusecases "pythoncompiler/orchestrator/usecases"
@@ -32,6 +35,7 @@ const (
 	ModeParse   Mode = iota // emit the JSON AST
 	ModeCompile             // emit generated target-language source
 	ModeBuild               // transpile and link a native executable
+	ModeRun                 // transpile, link to a temp binary, and run it
 )
 
 // New constructs the full wired-up application.
@@ -60,6 +64,38 @@ func New() (*App, error) {
 // It returns the process exit code.
 func (a *App) Run(mode Mode, path, out string, stdout, stderr io.Writer) int {
 	switch mode {
+	case ModeRun:
+		prog, err := a.bundle.Modules(path)
+		if err != nil {
+			a.vm.OnReadError()
+			return a.view.Render(stdout, stderr)
+		}
+		// Build to a throwaway location, then execute it. The "built …"
+		// notice is suppressed in run mode: the user wants the program's
+		// own output, which streams straight to stdout/stderr below.
+		dir, err := os.MkdirTemp("", "py2run")
+		if err != nil {
+			a.vm.OnReadError()
+			return a.view.Render(stdout, stderr)
+		}
+		defer os.RemoveAll(dir)
+		bin := filepath.Join(dir, "program")
+		if len(prog.Modules) == 1 {
+			m := prog.Modules[0]
+			a.vm.OnBuild(domain.Source{Path: m.Path, Code: m.Code}, bin)
+		} else {
+			a.vm.OnBuildProgram(prog, bin)
+		}
+		if a.vm.State == cli.StateError {
+			return a.view.Render(stdout, stderr)
+		}
+		code, runErr := runner.Run(bin, stdout, stderr)
+		if runErr != nil {
+			fmt.Fprintln(stderr, "error: could not run the built executable")
+			fmt.Fprintln(stderr, "  "+runErr.Error())
+			return 1
+		}
+		return code
 	case ModeBuild:
 		prog, err := a.bundle.Modules(path)
 		if err != nil {
@@ -112,8 +148,9 @@ func defaultOutPath(path string) string {
 
 // Usage prints CLI usage to w.
 func Usage(w io.Writer) {
-	fmt.Fprintln(w, "usage: py2 [build | compile | parse] <file.py> [-o out]")
+	fmt.Fprintln(w, "usage: py2 [build | run | compile | parse] <file.py> [-o out]")
 	fmt.Fprintln(w, "  build (default)   transpile the program (following imports) and link a native executable")
+	fmt.Fprintln(w, "  run               transpile, link to a temp binary, and run it (forwards its exit code)")
 	fmt.Fprintln(w, "  compile, --emit-c emit the generated C source to stdout")
 	fmt.Fprintln(w, "  parse             emit the JSON AST of a single file")
 	fmt.Fprintln(w, "  -o out            output path for the built executable (build mode)")

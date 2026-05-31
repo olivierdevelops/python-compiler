@@ -30,6 +30,43 @@ func emitC(t *testing.T, src string) (out string, code int) {
 	return stdout.String(), 0
 }
 
+// buildAndRun drives the full ModeRun path: transpile src, link it with the
+// host C toolchain to a temp binary, execute it, and return its stdout plus
+// the forwarded exit code. It skips if no C compiler is available.
+func buildAndRun(t *testing.T, src string) (out string, code int) {
+	t.Helper()
+	if _, errZig := exec.LookPath("zig"); errZig != nil {
+		if _, errCC := exec.LookPath("cc"); errCC != nil {
+			t.Skip("no C compiler available (need zig or cc)")
+		}
+	}
+	app, err := New()
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	dir := t.TempDir()
+	py := filepath.Join(dir, "in.py")
+	if err := os.WriteFile(py, []byte(src), 0o644); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	var stdout, stderr bytes.Buffer
+	code = app.Run(ModeRun, py, "", &stdout, &stderr)
+	if code != 0 {
+		return stdout.String() + stderr.String(), code
+	}
+	return stdout.String(), 0
+}
+
+func TestRunModeExecutesAndForwardsExit(t *testing.T) {
+	out, code := buildAndRun(t, "def main() -> None:\n    print(pow(2, 10), len(\"hi\"))\n\nmain()\n")
+	if code != 0 {
+		t.Fatalf("run exited %d; output:\n%s", code, out)
+	}
+	if out != "1024 2\n" {
+		t.Fatalf("run stdout = %q, want %q", out, "1024 2\n")
+	}
+}
+
 // compileAndRun writes C to a temp file, compiles it, runs the binary, and
 // returns its stdout. It prefers `zig cc` (the toolchain the demo harness and
 // docs use, which also cross-compiles), falling back to a plain `cc`. It skips

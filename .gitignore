@@ -5,3 +5,9 @@ demos/.venv/
 .zig-cache/
 # Cross-compiled demo binaries produced by demos/crosscompile.sh.
 demos/.cross/
+# MkDocs build output (the published site is built by CI, not committed).
+site/
+# Locally built py2 binary.
+/py2
+# Python bytecode cache (e.g. from the MkDocs build hook).
+__pycache__/

@@ -37,8 +37,9 @@ This produces a single binary, `py2`. You can also skip the build and use
 
 ```sh
 ./py2 --help-ish   # bad args print usage:
-# usage: py2 [build | compile | parse] <file.py> [-o out]
+# usage: py2 [build | run | compile | parse] <file.py> [-o out]
 #   build (default)   transpile the program (following imports) and link a native executable
+#   run               transpile, link to a temp binary, and run it (forwards its exit code)
 #   compile, --emit-c emit the generated C source to stdout
 #   parse             emit the JSON AST of a single file
 #   -o out            output path for the built executable (build mode)
@@ -46,13 +47,14 @@ This produces a single binary, `py2`. You can also skip the build and use
 
 ---
 
-## 3. The three modes
+## 3. The four modes
 
-The CLI takes one input file and runs in one of three modes.
+The CLI takes one input file and runs in one of four modes.
 
 | Command | Mode | Output | Use it to… |
 |---------|------|--------|------------|
 | `py2 <file.py>` / `py2 build <file.py>` | **build** | native executable on disk | go straight from Python to a runnable binary |
+| `py2 run <file.py>` | **run** | the program's own stdout/stderr | build to a temp binary and run it in one step (forwards its exit code) |
 | `py2 compile <file.py>` / `py2 --emit-c <file.py>` | **compile** | C source on stdout | get the compilable C for the whole program (follows imports) |
 | `py2 parse <file.py>` | **parse** | JSON AST on stdout | inspect how the front-end sees a single file |
 
@@ -64,6 +66,7 @@ entry file (e.g. `main.py` → `./main`); override with `-o`:
 ```sh
 ./py2 build program.py              # -> ./program  (then: ./program)
 ./py2 build program.py -o app       # -> ./app
+./py2 run   program.py              # build to a temp binary and run it now
 ./py2 compile program.py > out.c    # compile -> C source on stdout
 ./py2 parse   program.py > ast.json # parse   -> JSON AST (one file)
 ```
@@ -325,6 +328,7 @@ its shape.
 go build -o py2 .                               # build the CLI
 ./py2 build main.py            && ./main         # Python -> native binary -> run
 ./py2 build main.py -o app     && ./app          # ...with a custom output name
+./py2 run   main.py                              # build to a temp binary and run now
 ./py2 parse   file.py > ast.json                 # parse  -> JSON AST (one file)
 ./py2 compile main.py > out.c                    # compile -> C (follows imports)
 zig cc -std=c11 -target x86_64-linux-musl out.c -lm -o out.linux   # cross-compile

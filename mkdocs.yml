@@ -1,0 +1,63 @@
+site_name: py2 — Python → C transpiler
+site_description: A static, ahead-of-time Python → C transpiler with no runtime — compiles a typed, annotated subset of Python to standalone C.
+site_url: https://olivierdevelops.github.io/python-compiler/
+repo_url: https://github.com/olivierdevelops/python-compiler
+repo_name: olivierdevelops/python-compiler
+edit_uri: edit/main/docs/
+docs_dir: docs
+
+theme:
+  name: material
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.top
+    - navigation.sections
+    - content.code.copy
+    - toc.follow
+    - search.highlight
+    - search.suggest
+
+nav:
+  - Home: README.md
+  - Usage guide: usage.md
+  - Architecture: architecture.md
+  - How the TODOs were accomplished: how-todos-were-accomplished.md
+  - Compiler internals: compiler-internals.md
+  - Capabilities & limitations: capabilities-and-limitations.md
+  - Typed subset reference: typed-subset-reference.md
+  - Testing & verification: testing-and-verification.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences
+  - pymdownx.details
+
+hooks:
+  - docs/_hooks/github_links.py

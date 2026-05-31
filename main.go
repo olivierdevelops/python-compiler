@@ -15,6 +15,9 @@ func main() {
 		case "build":
 			mode = orchestrator.ModeBuild
 			args = args[1:]
+		case "run":
+			mode = orchestrator.ModeRun
+			args = args[1:]
 		case "--emit-c", "compile":
 			mode = orchestrator.ModeCompile
 			args = args[1:]
