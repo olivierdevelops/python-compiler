@@ -1,0 +1,82 @@
+{
+  "type": "Module",
+  "body": [
+    {
+      "type": "ClassDef",
+      "name": "Account",
+      "bases": "",
+      "body": [
+        {
+          "type": "FunctionDef",
+          "name": "__init__",
+          "signature": "(self, balance: int) -\u003e None",
+          "body": [
+            {
+              "type": "Assign",
+              "target": "self.balance",
+              "value": "balance"
+            }
+          ]
+        },
+        {
+          "type": "FunctionDef",
+          "name": "deposit",
+          "signature": "(self, amount: int) -\u003e None",
+          "body": [
+            {
+              "type": "Assign",
+              "target": "self.balance",
+              "value": "self.balance + amount"
+            }
+          ]
+        },
+        {
+          "type": "FunctionDef",
+          "name": "withdraw",
+          "signature": "(self, amount: int) -\u003e bool",
+          "body": [
+            {
+              "type": "If",
+              "test": "amount \u003e self.balance",
+              "body": [
+                {
+                  "type": "Return",
+                  "value": "False"
+                }
+              ]
+            },
+            {
+              "type": "Assign",
+              "target": "self.balance",
+              "value": "self.balance - amount"
+            },
+            {
+              "type": "Return",
+              "value": "True"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ClassDef",
+      "name": "SavingsAccount",
+      "bases": "(Account)",
+      "body": [
+        {
+          "type": "FunctionDef",
+          "name": "add_interest",
+          "signature": "(self, rate: int) -\u003e None",
+          "body": [
+            {
+              "type": "Assign",
+              "target": "self.balance",
+              "value": "self.balance + self.balance * rate // 100"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+

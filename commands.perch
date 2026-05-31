@@ -1,0 +1,27 @@
+#!/usr/bin/env perch
+name    "python-compiler"
+about   "A perch project"
+version "0.1.0"
+
+# Shared bindings are declared bare at top level (no globals block).
+verbose = false
+
+BUILD_DIR = "./.ignore/builds"
+
+# The manifest is mandatory. An empty block means "pure ops only, spawns
+# nothing"; add bin/host/env/read/write lines as your commands need them.
+requires
+    write "${BUILD_DIR}"
+    bin "go"
+end
+
+command build
+    description "Say hello"
+    do
+       mkdir "${BUILD_DIR}"
+       go build -o "${BUILD_DIR}/py2"
+
+    end
+end
+
+

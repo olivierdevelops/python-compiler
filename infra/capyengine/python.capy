@@ -1,0 +1,310 @@
+# python.capy — a minimal Python-subset grammar that parses real,
+# indentation-based Python source into a JSON AST.
+#
+# How it works (see the embedding adapter in this folder):
+#   * Compound statements use `block_dedent` so the body is delimited by
+#     Python's own INDENT/DEDENT — no `end` keyword in the source.
+#   * Statement headers end in `:`; `tail` captures the whole rest of the
+#     line, so the trailing colon is stripped with `trimSuffix ":"`.
+#   * Expression leaves are captured as raw source text (Capy is a
+#     transpiler, not an expression parser) and emitted as JSON strings
+#     via `toJSON`, which also escapes them safely.
+#   * Every statement emits a LEADING `,\n` separator; each array context
+#     strips the first one with `trimPrefix ","`, yielding valid JSON
+#     arrays at every nesting level.
+extension json
+
+comments
+    line "#"
+end
+
+# ----- imports -----
+
+function from_import
+    arg literal "from"
+    arg capture module dotted_ident
+    arg literal "import"
+    arg capture names tail
+    write `,
+{"type":"ImportFrom","module":"${module}","names":${toJSON names}}`
+end
+
+function import
+    arg literal "import"
+    arg capture names tail
+    write `,
+{"type":"Import","names":${toJSON names}}`
+end
+
+# ----- compound statements (indentation-delimited bodies) -----
+
+function funcdef
+    arg literal "def"
+    arg capture name ident
+    arg capture signature tail
+    block_dedent
+    write `,
+{"type":"FunctionDef","name":"${name}","signature":${toJSON (trimSuffix ":" signature)},"body":[${trimPrefix "," body}]}`
+end
+
+function classdef
+    arg literal "class"
+    arg capture name ident
+    arg capture bases tail
+    block_dedent
+    write `,
+{"type":"ClassDef","name":"${name}","bases":${toJSON (trimSuffix ":" bases)},"body":[${trimPrefix "," body}]}`
+end
+
+function if
+    arg literal "if"
+    arg capture test tail
+    block_dedent
+    write `,
+{"type":"If","test":${toJSON (trimSuffix ":" test)},"body":[${trimPrefix "," body}]}`
+end
+
+function elif
+    arg literal "elif"
+    arg capture test tail
+    block_dedent
+    write `,
+{"type":"Elif","test":${toJSON (trimSuffix ":" test)},"body":[${trimPrefix "," body}]}`
+end
+
+function else
+    arg literal "else"
+    arg literal ":"
+    block_dedent
+    write `,
+{"type":"Else","body":[${trimPrefix "," body}]}`
+end
+
+function while
+    arg literal "while"
+    arg capture test tail
+    block_dedent
+    write `,
+{"type":"While","test":${toJSON (trimSuffix ":" test)},"body":[${trimPrefix "," body}]}`
+end
+
+function for
+    arg literal "for"
+    arg capture head tail
+    block_dedent
+    write `,
+{"type":"For","head":${toJSON (trimSuffix ":" head)},"body":[${trimPrefix "," body}]}`
+end
+
+function with
+    arg literal "with"
+    arg capture items tail
+    block_dedent
+    write `,
+{"type":"With","items":${toJSON (trimSuffix ":" items)},"body":[${trimPrefix "," body}]}`
+end
+
+function try
+    arg literal "try"
+    arg literal ":"
+    block_dedent
+    write `,
+{"type":"Try","body":[${trimPrefix "," body}]}`
+end
+
+function except
+    arg literal "except"
+    arg capture clause tail
+    block_dedent
+    write `,
+{"type":"Except","clause":${toJSON (trimSuffix ":" clause)},"body":[${trimPrefix "," body}]}`
+end
+
+function finally
+    arg literal "finally"
+    arg literal ":"
+    block_dedent
+    write `,
+{"type":"Finally","body":[${trimPrefix "," body}]}`
+end
+
+# ----- decorators -----
+
+function decorator
+    arg literal "@"
+    arg capture expr tail
+    write `,
+{"type":"Decorator","expr":${toJSON expr}}`
+end
+
+# ----- simple statements -----
+
+# `return`/`raise` come in two forms: keyword-only (void) and
+# keyword + value. The void form is tried first but a flat statement must
+# end at the line boundary, so `return n` falls through to the value form.
+function return_void
+    arg literal "return"
+    write `,
+{"type":"Return","value":null}`
+end
+
+function return_value
+    arg literal "return"
+    arg capture value tail
+    write `,
+{"type":"Return","value":${toJSON value}}`
+end
+
+function raise_void
+    arg literal "raise"
+    write `,
+{"type":"Raise","exc":null}`
+end
+
+function raise_value
+    arg literal "raise"
+    arg capture exc tail
+    write `,
+{"type":"Raise","exc":${toJSON exc}}`
+end
+
+function pass
+    arg literal "pass"
+    write `,
+{"type":"Pass"}`
+end
+
+function break
+    arg literal "break"
+    write `,
+{"type":"Break"}`
+end
+
+function continue
+    arg literal "continue"
+    write `,
+{"type":"Continue"}`
+end
+
+function global
+    arg literal "global"
+    arg capture names tail
+    write `,
+{"type":"Global","names":${toJSON names}}`
+end
+
+function nonlocal
+    arg literal "nonlocal"
+    arg capture names tail
+    write `,
+{"type":"Nonlocal","names":${toJSON names}}`
+end
+
+function del
+    arg literal "del"
+    arg capture targets tail
+    write `,
+{"type":"Delete","targets":${toJSON targets}}`
+end
+
+function assert
+    arg literal "assert"
+    arg capture test tail
+    write `,
+{"type":"Assert","test":${toJSON test}}`
+end
+
+# ----- assignment & augmented assignment -----
+# Each augmented operator is its own literal so the target capture is
+# anchored and a bare call like `f(x)` is never mistaken for assignment.
+
+function aug_add
+    arg capture target dotted_ident
+    arg literal "+="
+    arg capture value tail
+    write `,
+{"type":"AugAssign","op":"+=","target":${toJSON target},"value":${toJSON value}}`
+end
+
+function aug_sub
+    arg capture target dotted_ident
+    arg literal "-="
+    arg capture value tail
+    write `,
+{"type":"AugAssign","op":"-=","target":${toJSON target},"value":${toJSON value}}`
+end
+
+function aug_mul
+    arg capture target dotted_ident
+    arg literal "*="
+    arg capture value tail
+    write `,
+{"type":"AugAssign","op":"*=","target":${toJSON target},"value":${toJSON value}}`
+end
+
+function aug_floordiv
+    arg capture target dotted_ident
+    arg literal "//="
+    arg capture value tail
+    write `,
+{"type":"AugAssign","op":"//=","target":${toJSON target},"value":${toJSON value}}`
+end
+
+function aug_pow
+    arg capture target dotted_ident
+    arg literal "**="
+    arg capture value tail
+    write `,
+{"type":"AugAssign","op":"**=","target":${toJSON target},"value":${toJSON value}}`
+end
+
+function aug_div
+    arg capture target dotted_ident
+    arg literal "/="
+    arg capture value tail
+    write `,
+{"type":"AugAssign","op":"/=","target":${toJSON target},"value":${toJSON value}}`
+end
+
+function aug_mod
+    arg capture target dotted_ident
+    arg literal "%="
+    arg capture value tail
+    write `,
+{"type":"AugAssign","op":"%=","target":${toJSON target},"value":${toJSON value}}`
+end
+
+# Annotated assignment `x: int = 5` — the type annotation makes this a
+# typed declaration. Tried before plain `assign` so the `:` is anchored.
+function annassign
+    arg capture target dotted_ident
+    arg literal ":"
+    arg capture annotation any
+    arg literal "="
+    arg capture value tail
+    write `,
+{"type":"AnnAssign","target":${toJSON target},"annotation":${toJSON annotation},"value":${toJSON value}}`
+end
+
+function assign
+    arg capture target dotted_ident
+    arg literal "="
+    arg capture value tail
+    write `,
+{"type":"Assign","target":${toJSON target},"value":${toJSON value}}`
+end
+
+# ----- bare expression statement (fallback) -----
+# `bare` opts out of the auto-name-prepend rule so this all-capture
+# function can match any leftover line (calls, attribute access, etc.).
+function exprstmt
+    bare
+    arg capture value tail
+    write `,
+{"type":"Expr","value":${toJSON value}}`
+end
+
+file_template
+    write `{"type":"Module","body":[${trimPrefix "," body}]}
+`
+end

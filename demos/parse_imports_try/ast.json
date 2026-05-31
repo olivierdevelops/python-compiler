@@ -1,0 +1,50 @@
+{
+  "type": "Module",
+  "body": [
+    {
+      "type": "Import",
+      "names": "math"
+    },
+    {
+      "type": "ImportFrom",
+      "module": "os",
+      "names": "path"
+    },
+    {
+      "type": "FunctionDef",
+      "name": "safe_divide",
+      "signature": "(a: int, b: int) -\u003e int",
+      "body": [
+        {
+          "type": "Try",
+          "body": [
+            {
+              "type": "Return",
+              "value": "a // b"
+            }
+          ]
+        },
+        {
+          "type": "Except",
+          "clause": "ZeroDivisionError",
+          "body": [
+            {
+              "type": "Return",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "Finally",
+          "body": [
+            {
+              "type": "Expr",
+              "value": "path.exists(\"/tmp\")"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+

@@ -1,2 +1,7 @@
 demos/.venv/
 .ignore
+# Zig's compiler/libc build cache (compiler-rt, musl, mingw objects). Kept
+# in-repo so cross-compiles are reproducible without touching the global cache.
+.zig-cache/
+# Cross-compiled demo binaries produced by demos/crosscompile.sh.
+demos/.cross/
