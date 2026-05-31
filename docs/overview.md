@@ -11,7 +11,7 @@ These docs explain *how the project was built* against the roadmap in
 ## Read in this order
 
 0. **[usage.md](usage.md)** — start here if you just want to *use* the tool:
-   build the `py2` CLI, its three modes (`build` / `compile` / `parse`),
+   build the `py2` CLI, its four modes (`build` / `run` / `compile` / `parse`),
    building single files and multi-file projects straight to a native
    executable (the `build` command invokes the C toolchain for you), and
    troubleshooting.
