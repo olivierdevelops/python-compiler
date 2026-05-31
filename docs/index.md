@@ -184,4 +184,9 @@ A real, type-annotated subset — enough to write substantial programs:
     Every type, operator, and statement the compiler accepts, and exactly how
     each lowers to C.
 
+-   :material-map-marker-path: __[Roadmap &amp; status](roadmap.md)__
+
+    What's done, what's partial, what's out of scope by design — and the
+    directions the project can grow.
+
 </div>

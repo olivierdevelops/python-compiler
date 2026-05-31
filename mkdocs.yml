@@ -42,6 +42,7 @@ nav:
   - How it works: architecture.md
   - Quickstart: usage.md
   - Demos & walkthroughs: demos.md
+  - Roadmap & status: roadmap.md
   - Reference:
       - Documentation map: overview.md
       - Typed subset reference: typed-subset-reference.md
